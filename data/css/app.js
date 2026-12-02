@@ -20,7 +20,7 @@ function simpan(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 function getSettings() { return ambil("gt_settings", { ip: "", interval: 3 }); }
 function getGeofences() {
   return ambil("gt_geofences", [
-    { id: 1, nama: "Rumah", lat: PUSAT_DEFAULT.lat, lng: PUSAT_DEFAULT.lng, radius: 500 }
+    { id: 1, nama: "Kost", lat: 3.56863, lng: 98.649634, radius: 50 }
   ]);
 }
 function getHistory() { return ambil("gt_history", []); }
