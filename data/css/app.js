@@ -1,9 +1,12 @@
 /* GeoTrack Motor - logika bersama untuk semua halaman.
-   Data disimpan di localStorage (mode demo). Kalau IP ESP diisi dan
-   ESP bisa dihubungi, data diambil dari ESP. Kalau tidak, dipakai data simulasi. */
+   VERSI FIREBASE: data alat diambil dari Firebase Realtime Database
+   (dikirim oleh ESP32 lewat internet), jadi dashboard bisa dibuka lewat HTTPS
+   dan lokasi HP terbaca di iPhone maupun Android.
+   Kalau Firebase tidak bisa dihubungi, dipakai data simulasi. */
 
 var PUSAT_DEFAULT = { lat: 3.5952, lng: 98.6722 }; // Medan
 var USER_LOGIN = { username: "admin", password: "admin123" };
+var FIREBASE_URL = "https://geotrack-5358e-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 /* ---------- penyimpanan ---------- */
 function ambil(key, awal) {
@@ -67,7 +70,7 @@ function cekGeofence(lat, lng) {
   return { dalam: false, nama: "" };
 }
 
-/* ---------- ambil data dari ESP / simulasi ---------- */
+/* ---------- ambil data dari Firebase / simulasi ---------- */
 var posisiSim = null;
 function dataSimulasi() {
   if (!posisiSim) {
@@ -87,26 +90,39 @@ function dataSimulasi() {
   };
 }
 
-/* ESP diharapkan membalas JSON: {"lat":3.59,"lng":98.67,"speed":40,"battery":85,"satelit":6,"gps":"OK"} di alamat http://IP/data */
+/* Deteksi alat offline: angka "up" dari ESP32 harus terus berubah.
+   Kalau tidak berubah lebih dari 20 detik, alat dianggap tidak mengirim data. */
+var upTerakhir = null;
+var waktuUpBerubah = 0;
+
+/* ESP32 menulis JSON ke Firebase di /device.json:
+   {"lat":3.59,"lng":98.67,"speed":40,"battery":85,"satelit":6,"gps":"OK","status":"OFF","up":123} */
 function ambilData(callback) {
-  var ip = getSettings().ip;
-  if (!ip) { callback(dataSimulasi()); return; }
   var ctrl = new AbortController();
-  var t = setTimeout(function () { ctrl.abort(); }, 2500);
-  fetch("http://" + ip + "/data", { signal: ctrl.signal })
+  var t = setTimeout(function () { ctrl.abort(); }, 4000);
+  fetch(FIREBASE_URL + "/device.json", { signal: ctrl.signal, cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       clearTimeout(t);
+      if (!d) {
+        var s0 = dataSimulasi();
+        s0.sumber = "Simulasi (Firebase masih kosong)";
+        callback(s0);
+        return;
+      }
+      var up = +d.up;
+      if (up !== upTerakhir) { upTerakhir = up; waktuUpBerubah = Date.now(); }
+      var basi = (Date.now() - waktuUpBerubah) > 20000;
       callback({
         lat: +d.lat, lng: +d.lng, speed: +d.speed || 0, battery: +d.battery || 0,
         gps: d.gps || "OK", satelit: +d.satelit || 0,
-        sumber: "ESP " + ip
+        sumber: "Firebase" + (basi ? " (alat tidak mengirim data, cek alat/hotspot)" : "")
       });
     })
     .catch(function () {
       clearTimeout(t);
       var s = dataSimulasi();
-      s.sumber = "Simulasi (ESP tidak terhubung)";
+      s.sumber = "Simulasi (Firebase tidak terhubung)";
       callback(s);
     });
 }
@@ -146,7 +162,7 @@ function initLogin() {
   });
 }
 
-/* ---------- PENGATURAN ESP ---------- */
+/* ---------- PENGATURAN ---------- */
 function initPengaturan() {
   cekLogin();
   buatTabbar("pengaturan");
@@ -159,25 +175,27 @@ function initPengaturan() {
     status.textContent = teks;
     status.className = "badge " + kelas;
   }
-  tampilStatus(s.ip ? "IP tersimpan" : "Belum diatur (mode simulasi)", s.ip ? "ok" : "warn");
+  tampilStatus("Mode Firebase (IP ESP tidak dipakai)", "ok");
 
   document.getElementById("formPengaturan").addEventListener("submit", function (e) {
     e.preventDefault();
     var ip = document.getElementById("ip").value.trim();
     var interval = parseInt(document.getElementById("interval").value, 10) || 3;
     simpan("gt_settings", { ip: ip, interval: interval });
-    tampilStatus(ip ? "Tersimpan: " + ip : "Mode simulasi aktif", "ok");
+    tampilStatus("Tersimpan (interval " + interval + " detik)", "ok");
   });
 
   document.getElementById("btnTes").addEventListener("click", function () {
-    var ip = document.getElementById("ip").value.trim();
-    if (!ip) { tampilStatus("Isi IP ESP dulu", "warn"); return; }
-    tampilStatus("Menghubungi ESP...", "warn");
+    tampilStatus("Menghubungi Firebase...", "warn");
     var ctrl = new AbortController();
-    var t = setTimeout(function () { ctrl.abort(); }, 3000);
-    fetch("http://" + ip + "/data", { signal: ctrl.signal })
-      .then(function () { clearTimeout(t); tampilStatus("ESP: Terhubung", "ok"); })
-      .catch(function () { clearTimeout(t); tampilStatus("ESP tidak terhubung", "bad"); });
+    var t = setTimeout(function () { ctrl.abort(); }, 4000);
+    fetch(FIREBASE_URL + "/device.json", { signal: ctrl.signal, cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        clearTimeout(t);
+        tampilStatus(d ? "Firebase terhubung, data alat ada" : "Firebase terhubung, data alat kosong", d ? "ok" : "warn");
+      })
+      .catch(function () { clearTimeout(t); tampilStatus("Firebase tidak terhubung", "bad"); });
   });
 
   document.getElementById("btnLogout").addEventListener("click", logout);
@@ -221,9 +239,9 @@ function initDashboard() {
   var jejak = L.polyline([], { color: "#2563eb", weight: 3 }).addTo(map);
   var titik = [];
 
-  /* ===== BARU: Jarak HP ke Kendaraan =====
+  /* ===== Jarak HP ke Kendaraan =====
      - Koordinat HP  : GPS HP lewat browser (navigator.geolocation)
-     - Koordinat alat: tetap dari GPS NEO-6M lewat ESP32 (ambilData)
+     - Koordinat alat: dari GPS NEO-6M lewat ESP32 -> Firebase (ambilData)
      Koordinat HP TIDAK dipakai untuk menggantikan koordinat kendaraan. */
   var hp = null;     // { lat, lng, acc }
   var kend = null;   // { lat, lng, sim } posisi kendaraan terakhir yang valid
@@ -281,7 +299,7 @@ function initDashboard() {
     );
   }
   mulaiLokasiHP();
-  /* ===== akhir bagian baru (inisialisasi) ===== */
+  /* ===== akhir bagian jarak HP (inisialisasi) ===== */
 
   function perbarui() {
     ambilData(function (d) {
@@ -304,8 +322,8 @@ function initDashboard() {
         el.className = "badge warn";
         document.getElementById("koordinat").textContent = "Menunggu sinyal GPS (koordinat belum valid)";
         document.getElementById("jarakZona").textContent = "-";
-        kend = null;          // BARU: koordinat kendaraan belum valid
-        tampilJarakHP();      // BARU
+        kend = null;          // koordinat kendaraan belum valid
+        tampilJarakHP();
         tampilRiwayat();
         return;
       }
@@ -324,7 +342,7 @@ function initDashboard() {
       marker.setLatLng([d.lat, d.lng]);
       map.panTo([d.lat, d.lng]);
 
-      // BARU: perbarui jarak HP ke kendaraan (koordinat kendaraan dari ESP/GPS NEO-6M)
+      // perbarui jarak HP ke kendaraan (koordinat kendaraan dari GPS NEO-6M)
       if (!isNaN(d.lat) && !isNaN(d.lng)) {
         kend = { lat: d.lat, lng: d.lng, sim: (d.gps === "SIM") };
       }
