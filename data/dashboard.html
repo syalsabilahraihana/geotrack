@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard - GeoTrack Motor</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar"><span>Dashboard</span><span class="badge ok">Live</span></div>
+    <div class="content">
+      <div id="alarm" class="card" style="display:none;background:#dc2626;color:#fff;text-align:center;font-weight:bold;font-size:18px">
+        ⚠ KENDARAAN KELUAR ZONA!
+      </div>
+      <div class="card">
+        <h3>Lokasi kendaraan saat ini</h3>
+        <div id="map"></div>
+        <p class="hint" id="koordinat">-</p>
+        <p class="hint" id="sumber">-</p>
+        <p class="hint" id="jarakZona">-</p>
+      </div>
+      <div class="row">
+        <div class="card"><div class="label">Status geofence</div><div class="value"><span id="statusGeo" class="badge warn">-</span></div></div>
+        <div class="card"><div class="label">Kecepatan</div><div class="value" id="kecepatan">-</div></div>
+      </div>
+      <div class="row">
+        <div class="card"><div class="label">Baterai perangkat</div><div class="value" id="baterai">-</div></div>
+        <div class="card"><div class="label">Update terakhir</div><div class="value" id="update" style="font-size:15px">-</div></div>
+      </div>
+      <div class="card">
+        <h3>Riwayat terbaru</h3>
+        <div id="riwayat"></div>
+      </div>
+    </div>
+    <footer>&copy; 2026 GeoTrack Motor</footer>
+  </div>
+  <div class="tabbar" id="tabbar"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="css/app.js"></script>
+  <script>
+    // isi IP ESP32 otomatis kalau belum tersimpan
+    var s = getSettings();
+    if (!s.ip) {
+      simpan("gt_settings", { ip: "172.20.10.2", interval: s.interval || 3 });
+    }
+    initDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pengaturan ESP - GeoTrack Motor</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar blue"><span>Pengaturan ESP</span></div>
+    <div class="content">
+      <div class="card">
+        <form id="formPengaturan">
+          <label for="ip">IP ESP</label>
+          <input id="ip" type="text" placeholder="192.168.1.100">
+          <p class="hint">Kosongkan untuk memakai data simulasi.</p>
+          <label for="interval">Interval update (detik)</label>
+          <input id="interval" type="number" min="2" value="3">
+          <button class="full" type="submit">Simpan</button>
+          <button class="full gray" type="button" id="btnTes">Tes koneksi ESP</button>
+        </form>
+        <p style="margin-top:12px"><span id="statusEsp" class="badge warn">-</span></p>
+      </div>
+      <button class="red" id="btnLogout">Logout</button>
+    </div>
+    <footer>&copy; 2026 GeoTrack Motor</footer>
+  </div>
+  <div class="tabbar" id="tabbar"></div>
+  <script src="css/app.js"></script>
+  <script>initPengaturan();</script>
+</body>
+</html>

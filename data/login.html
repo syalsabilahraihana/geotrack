@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - GeoTrack Motor</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="login-wrap">
+      <h1>GeoTrack Motor</h1>
+      <p class="sub">Login Admin</p>
+      <div class="card">
+        <form id="formLogin">
+          <label for="username">Username</label>
+          <input id="username" type="text" placeholder="Masukkan username" autocomplete="username">
+          <label for="password">Password</label>
+          <input id="password" type="password" placeholder="Masukkan password" autocomplete="current-password">
+          <div class="err" id="pesan"></div>
+          <button class="full" type="submit">Login</button>
+        </form>
+        <p class="hint">Demo: username <b>admin</b>, password <b>admin123</b></p>
+      </div>
+      <p class="hint" style="text-align:center;margin-top:14px"><a href="public.html">Lihat halaman Public</a></p>
+    </div>
+  </div>
+  <script src="css/app.js"></script>
+  <script>initLogin();</script>
+</body>
+</html>

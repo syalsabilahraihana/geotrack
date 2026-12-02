@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geofence - GeoTrack Motor</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar"><span>Kelola geofence</span></div>
+    <div class="content">
+      <div class="card">
+        <h3>Daftar geofence</h3>
+        <div id="daftar"></div>
+      </div>
+      <div class="card">
+        <h3>Buat geofence baru</h3>
+        <form id="formGeo">
+          <label for="nama">Nama geofence</label>
+          <input id="nama" type="text" placeholder="Rumah">
+          <label for="radius">Radius (meter)</label>
+          <input id="radius" type="number" placeholder="500">
+          <label>Lokasi</label>
+          <div id="map"></div>
+          <p class="hint" id="lokasi">Klik peta untuk memilih titik pusat.</p>
+          <div class="err" id="pesan"></div>
+          <button class="full green" type="submit">Simpan geofence</button>
+        </form>
+      </div>
+    </div>
+    <footer>&copy; 2026 GeoTrack Motor</footer>
+  </div>
+  <div class="tabbar" id="tabbar"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="css/app.js"></script>
+  <script>initGeofence();</script>
+</body>
+</html>
